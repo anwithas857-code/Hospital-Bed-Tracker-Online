@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Bed Tracker</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f3f6fb;
+            color: #263248;
+        }
+
+        header {
+            background: #172b4d;
+            color: white;
+            padding: 22px 30px;
+        }
+
+        header h1 {
+            font-size: 24px;
+        }
+
+        header p {
+            margin-top: 6px;
+            color: #cbd5e1;
+        }
+
+        nav {
+            background: white;
+            padding: 15px 30px;
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        nav a {
+            color: #334155;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        main {
+            padding: 30px;
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #0000000d;
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-top: 12px;
+        }
+
+        .section {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            margin: 8px 0 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        .available {
+            color: green;
+            font-weight: bold;
+        }
+
+        .occupied {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        @media(max-width: 600px) {
+            main {
+                padding: 16px;
+            }
+
+            header {
+                padding: 20px;
+            }
+
+            nav {
+                padding: 15px 20px;
+            }
+
+            .section {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Hospital Bed Availability & Admission Tracker</h1>
+    <p>Hospital Management Dashboard</p>
+</header>
+
+<nav>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#beds">Beds</a>
+    <a href="#admission">Patient Admission</a>
+    <a href="#patients">Patients</a>
+</nav>
+
+<main>
+
+    <section id="dashboard">
+        <h2>Dashboard Overview</h2>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Beds</h3>
+                <h2 id="totalBeds">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Available Beds</h3>
+                <h2 id="availableBeds">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Occupied Beds</h3>
+                <h2 id="occupiedBeds">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Admitted Patients</h3>
+                <h2 id="totalPatients">0</h2>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="beds">
+        <h2>Bed Management</h2>
+
+        <input id="bedNumber" placeholder="Bed Number">
+        <input id="ward" placeholder="Ward Name">
+
+        <button onclick="addBed()">Add Bed</button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Bed Number</th>
+                    <th>Ward</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="bedTable"></tbody>
+        </table>
+    </section>
+
+    <section class="section" id="admission">
+        <h2>Patient Admission</h2>
+
+        <input id="patientName" placeholder="Patient Name">
+        <input id="age" type="number" placeholder="Age">
+        <input id="gender" placeholder="Gender">
+        <input id="phone" placeholder="Phone Number">
+
+        <select id="bedSelect">
+            <option value="">Select Available Bed</option>
+        </select>
+
+        <button onclick="admitPatient()">Admit Patient</button>
+    </section>
+
+    <section class="section" id="patients">
+        <h2>Patient Records</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Bed ID</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="patientTable"></tbody>
+        </table>
+    </section>
+
+</main>
+
+<script>
+const API = "/api";
+
+async function loadBeds() {
+    const response = await fetch(API + "/beds");
+    const beds = await response.json();
+
+    document.getElementById("totalBeds").textContent = beds.length;
+
+    const available = beds.filter(
+        bed => bed.status.toLowerCase() === "available"
+    );
+
+    const occupied = beds.filter(
+        bed => bed.status.toLowerCase() === "occupied"
+    );
+
+    document.getElementById("availableBeds").textContent = available.length;
+    document.getElementById("occupiedBeds").textContent = occupied.length;
+
+    document.getElementById("bedTable").innerHTML = beds.map(bed => `
+        <tr>
+            <td>${bed.bedNumber}</td>
+            <td>${bed.ward}</td>
+            <td>${bed.status}</td>
+        </tr>
+    `).join("");
+
+    document.getElementById("bedSelect").innerHTML =
+        '<option value="">Select Available Bed</option>' +
+        available.map(bed =>
+            `<option value="${bed.id}">${bed.bedNumber} - ${bed.ward}</option>`
+        ).join("");
+}
+
+
+async function loadPatients() {
+    const response = await fetch(API + "/patients");
+    const patients = await response.json();
+
+    const admitted = patients.filter(
+        patient => patient.status === "Admitted"
+    );
+
+    document.getElementById("totalPatients").textContent = admitted.length;
+
+    document.getElementById("patientTable").innerHTML =
+        patients.map(patient => `
+            <tr>
+                <td>${patient.name}</td>
+                <td>${patient.age}</td>
+                <td>${patient.bedId ?? "Not assigned"}</td>
+                <td>${patient.status ?? "Unknown"}</td>
+                <td>
+                    ${patient.status === "Admitted"
+                        ? `<button onclick="dischargePatient(${patient.id})">Discharge</button>`
+                        : patient.status === "Discharged"
+                            ? "Completed"
+                            : "—"}
+                </td>
+            </tr>
+        `).join("");
+}
+
+async function addBed() {
+    const bed = {
+        bedNumber: document.getElementById("bedNumber").value,
+        ward: document.getElementById("ward").value,
+        status: "Available"
+    };
+
+    if (!bed.bedNumber || !bed.ward) {
+        alert("Please enter bed number and ward.");
+        return;
+    }
+
+    const response = await fetch(API + "/beds", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(bed)
+    });
+
+    if (!response.ok) {
+        alert("Could not add bed.");
+        return;
+    }
+
+    document.getElementById("bedNumber").value = "";
+    document.getElementById("ward").value = "";
+
+    await refreshData();
+    alert("Bed added successfully!");
+}
+
+async function admitPatient() {
+    const patient = {
+        name: document.getElementById("patientName").value,
+        age: Number(document.getElementById("age").value),
+        gender: document.getElementById("gender").value,
+        phone: document.getElementById("phone").value,
+        bedId: Number(document.getElementById("bedSelect").value)
+    };
+
+    if (!patient.name || !patient.age || !patient.gender ||
+        !patient.phone || !patient.bedId) {
+        alert("Please fill all fields and select a bed.");
+        return;
+    }
+
+    const response = await fetch(API + "/patients", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(patient)
+    });
+
+    if (!response.ok) {
+        const message = await response.text();
+        alert(message);
+        return;
+    }
+
+    document.getElementById("patientName").value = "";
+    document.getElementById("age").value = "";
+    document.getElementById("gender").value = "";
+    document.getElementById("phone").value = "";
+
+    await refreshData();
+    alert("Patient admitted successfully!");
+}
+
+async function dischargePatient(id) {
+    if (!confirm("Are you sure you want to discharge this patient?")) {
+        return;
+    }
+
+    const response = await fetch(
+        API + "/patients/" + id + "/discharge",
+        {method: "PUT"}
+    );
+
+    if (!response.ok) {
+        alert("Could not discharge patient.");
+        return;
+    }
+
+    await refreshData();
+    alert("Patient discharged successfully!");
+}
+
+async function refreshData() {
+    await loadBeds();
+    await loadPatients();
+}
+
+refreshData().catch(error => {
+    console.error(error);
+    alert("Could not load hospital data. Check the server connection.");
+});
+</script>
+
+</body>
+</html>
